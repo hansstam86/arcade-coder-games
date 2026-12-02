@@ -25,7 +25,7 @@ other client) before starting this app.
 
 ## Games
 
-Pick a game in the sidebar; a one-line how-to-play appears under the board. All the animations (quantum and colour) live under the single **Animations** item, with a picker at the top of its page.
+The sidebar has three items: **Animations** (quantum and colour), **Games**, and **Text**. Animations and Games each show a picker at the top of their page. A one-line how-to-play appears under the board.
 
 | Game | How to play |
 |---|---|

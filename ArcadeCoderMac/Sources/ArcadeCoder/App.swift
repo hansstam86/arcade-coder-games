@@ -27,16 +27,27 @@ let animationCatalog: [(group: String, entries: [GameEntry])] = [
 let animationEntries = animationCatalog.flatMap { $0.entries }
 let animationsID = "Animations"
 
-/// The sidebar. "Animations" is a single item; its `make` is never used directly.
+/// All the games, shown under the single "Games" item.
+let gameCatalog: [(group: String, entries: [GameEntry])] = [
+    ("Puzzle & memory", [
+        GameEntry(id: "Wordle") { Wordle() },
+        GameEntry(id: "Minesweeper") { Minesweeper() },
+        GameEntry(id: "Simon") { Simon() },
+    ]),
+    ("Action", [
+        GameEntry(id: "Tetris") { Tetris() },
+        GameEntry(id: "Chain Reaction") { ChainReaction() },
+        GameEntry(id: "Chase") { Chase() },
+    ]),
+]
+let gameEntries = gameCatalog.flatMap { $0.entries }
+let gamesID = "Games"
+
+/// The sidebar. "Animations" and "Games" are single items holding a picker; their `make` is never used directly.
 let catalog = [
     GameEntry(id: animationsID) { animationEntries[0].make() },
-    GameEntry(id: "Simon") { Simon() },
+    GameEntry(id: gamesID) { gameEntries[0].make() },
     GameEntry(id: "Text") { Marquee() },
-    GameEntry(id: "Wordle") { Wordle() },
-    GameEntry(id: "Minesweeper") { Minesweeper() },
-    GameEntry(id: "Chain Reaction") { ChainReaction() },
-    GameEntry(id: "Tetris") { Tetris() },
-    GameEntry(id: "Chase") { Chase() },
 ]
 
 @MainActor
@@ -45,8 +56,15 @@ final class AppModel: ObservableObject {
     @Published var hint = ""
     @Published var selected = catalog[0] { didSet { load(active) } }
     @Published var animation = animationEntries[0] { didSet { if selected.id == animationsID { load(active) } } }
-    /// What is actually running: the chosen animation, or the selected game.
-    var active: GameEntry { selected.id == animationsID ? animation : selected }
+    @Published var game = gameEntries[0] { didSet { if selected.id == gamesID { load(active) } } }
+    /// What is actually running: the chosen animation or game, or the selected item itself.
+    var active: GameEntry {
+        switch selected.id {
+        case animationsID: animation
+        case gamesID: game
+        default: selected
+        }
+    }
     let link = BoardLink()
     private var loop: GameLoop
     private var timer: Timer?
@@ -114,19 +132,20 @@ struct TextControls: View {
     }
 }
 
-struct AnimationPicker: View {
-    @ObservedObject var model: AppModel
+struct GroupPicker: View {
+    let groups: [(group: String, entries: [GameEntry])]
+    @Binding var selection: GameEntry
     var body: some View {
         VStack(spacing: 8) {
-            ForEach(animationCatalog, id: \.group) { group in
+            ForEach(groups, id: \.group) { group in
                 VStack(spacing: 4) {
                     Text(group.group.uppercased()).font(.caption2.bold()).foregroundStyle(.secondary)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 6)], spacing: 6) {
                         ForEach(group.entries) { e in
-                            Button(e.id) { model.animation = e }
+                            Button(e.id) { selection = e }
                                 .buttonStyle(.bordered).controlSize(.small)
-                                .tint(model.animation == e ? .accentColor : nil)
-                                .fontWeight(model.animation == e ? .bold : .regular)
+                                .tint(selection == e ? .accentColor : nil)
+                                .fontWeight(selection == e ? .bold : .regular)
                         }
                     }
                 }
@@ -146,7 +165,8 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(spacing: 12) {
-                        if model.selected.id == animationsID { AnimationPicker(model: model) }
+                        if model.selected.id == animationsID { GroupPicker(groups: animationCatalog, selection: $model.animation) }
+                        if model.selected.id == gamesID { GroupPicker(groups: gameCatalog, selection: $model.game) }
                         BoardView(screen: model.screen, onPress: model.press)
                             .frame(height: 340).padding(.top)
                         if !model.hint.isEmpty {
