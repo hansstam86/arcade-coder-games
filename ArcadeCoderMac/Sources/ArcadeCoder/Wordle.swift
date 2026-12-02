@@ -119,7 +119,7 @@ struct WordleControls: View {
     }
     func tile(_ ch: String, _ m: Mark) -> some View {
         Text(ch).font(.system(.title2, design: .rounded).bold()).foregroundStyle(.white)
-            .frame(width: 38, height: 38)
+            .frame(width: 34, height: 34)
             .background(color(m), in: RoundedRectangle(cornerRadius: 6))
     }
 

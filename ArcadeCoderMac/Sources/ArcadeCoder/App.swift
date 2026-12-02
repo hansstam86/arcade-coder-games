@@ -98,14 +98,20 @@ struct ContentView: View {
             List(catalog, selection: $model.selected) { Text($0.id).tag($0) }
                 .navigationSplitViewColumnWidth(min: 150, ideal: 170)
         } detail: {
-            VStack(spacing: 12) {
-                BoardView(screen: model.screen, onPress: model.press).padding()
-                if !model.hint.isEmpty {
-                    Text(model.hint).font(.callout).multilineTextAlignment(.center)
-                        .frame(maxWidth: 480).padding(.horizontal)
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(spacing: 12) {
+                        BoardView(screen: model.screen, onPress: model.press)
+                            .frame(height: 340).padding(.top)
+                        if !model.hint.isEmpty {
+                            Text(model.hint).font(.callout).multilineTextAlignment(.center)
+                                .frame(maxWidth: 440).padding(.horizontal)
+                        }
+                        if model.selected.id == "Text" { TextControls(settings: marqueeSettings) }
+                        if model.selected.id == "Wordle" { WordleControls(st: wordleState) }
+                    }.frame(maxWidth: .infinity).padding(.bottom, 12)
                 }
-                if model.selected.id == "Text" { TextControls(settings: marqueeSettings) }
-                if model.selected.id == "Wordle" { WordleControls(st: wordleState) }
+                Divider()
                 HStack {
                     Circle().fill(color).frame(width: 10, height: 10)
                     Text(link.detail).font(.callout).foregroundStyle(.secondary)
@@ -114,10 +120,10 @@ struct ContentView: View {
                     if link.state == .idle || link.state == .bluetoothOff || link.state == .unauthorized {
                         Button("Connect board") { link.connect() }.keyboardShortcut("b")
                     } else { Button("Disconnect") { link.disconnect() } }
-                }.padding([.horizontal, .bottom])
+                }.padding(10)
             }
         }
-        .frame(minWidth: 640, minHeight: 860)
+        .frame(minWidth: 560, minHeight: 440)
         .onAppear { link.connect() }
     }
     var color: Color {
@@ -134,5 +140,6 @@ struct ArcadeCoderApp: App {
     @StateObject private var model = AppModel()
     var body: some Scene {
         WindowGroup("Arcade Coder") { ContentView(model: model, link: model.link) }
+            .defaultSize(width: 720, height: 600)
     }
 }
