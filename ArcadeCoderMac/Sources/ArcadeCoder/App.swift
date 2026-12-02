@@ -12,6 +12,7 @@ let catalog = [
     GameEntry(id: "Text") { Marquee() },
     GameEntry(id: "Wordle") { Wordle() },
     GameEntry(id: "Minesweeper") { Minesweeper() },
+    GameEntry(id: "Chain Reaction") { ChainReaction() },
     GameEntry(id: "Tetris") { Tetris() },
     GameEntry(id: "Chase") { Chase() },
 ]
