@@ -10,7 +10,7 @@ final class ChainReaction: Game {
     override var restartDelay: Double { 0.1 }
 
     static let n = 8, off = 2, cells = 64
-    static let you = RGB(0, 170, 255), ai = RGB(255, 50, 170)
+    static let you = RGB(0, 200, 255), ai = RGB(255, 0, 180)
 
     struct Grid {
         var owner = [Int](repeating: 0, count: ChainReaction.cells)
@@ -116,17 +116,18 @@ final class ChainReaction: Game {
     }
 
     static func shade(_ c: RGB, _ f: Double) -> RGB {
-        RGB(UInt8(Double(c.r) * f), UInt8(Double(c.g) * f), UInt8(Double(c.b) * f))
+        let g = pow(f, 0.45)  // lift the low end: LEDs look far dimmer than their raw value
+        return RGB(UInt8(Double(c.r) * g), UInt8(Double(c.g) * g), UInt8(Double(c.b) * g))
     }
 
     override func draw(_ s: inout Screen) {
         s.clear()
         let t = Date().timeIntervalSinceReferenceDate
-        let pulse = 0.45 + 0.4 * (sin(t * 5) + 1) / 2
+        let pulse = 0.75 + 0.25 * (sin(t * 5) + 1) / 2
         let color: (Int) -> RGB = { $0 == 1 ? Self.you : Self.ai }
 
         if phase == .over {
-            let c = Self.shade(color(winner), 0.35 + 0.65 * (sin(t * 6) + 1) / 2)
+            let c = Self.shade(color(winner), 0.6 + 0.4 * (sin(t * 6) + 1) / 2)
             for i in 0..<Proto.n { s.px[i] = c }
             return
         }
@@ -135,14 +136,14 @@ final class ChainReaction: Game {
         for k in 0..<Proto.w {
             s.set(k, 0, ring); s.set(k, 11, ring); s.set(0, k, ring); s.set(11, k, ring)
         }
-        let level: [Double] = [0, 0.3, 0.6, 1.0, 1.0]
+        let level: [Double] = [0, 0.55, 0.8, 1.0, 1.0]
         for i in 0..<Self.cells {
             let x = i % Self.n + Self.off, y = i / Self.n + Self.off
             if flash.contains(i) { s.set(x, y, RGB(255, 255, 255)); continue }
             if grid.owner[i] != 0 {
                 s.set(x, y, Self.shade(color(grid.owner[i]), level[min(grid.count[i], 4)]))
             } else {
-                s.set(x, y, RGB(8, 8, 14))
+                s.set(x, y, RGB(20, 20, 40))
             }
         }
     }
