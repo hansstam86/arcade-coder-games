@@ -38,6 +38,12 @@ The sidebar has three items: **Animations** (quantum and colour), **Games**, and
 | **Lava Lamp** | Glowing blobs drift and merge. Press a pad to drop a new blob. |
 | **Fireworks** | Fireworks burst by themselves. Press a pad to launch one there. |
 | **Galaxy** | A turning spiral galaxy with twinkling stars. Press a pad to change the arm count. |
+| **Colour Flood** | Make the whole square one colour in 22 moves. Press any pad: the top-left blob takes that pad's colour and swallows touching pads of the same colour. |
+| **Memory Match** | Flip cards to find the 8 matching colour pairs. |
+| **Lights Out** | Turn off every light. Pressing a light flips it and its four neighbours. Always solvable. |
+| **Snake** | Press where you want the snake to go. Eat the pink food, wrap around the edges, don't bite yourself. |
+| **Breakout** | Press anywhere to move the paddle there. Bounce the ball into the bricks, 3 lives. |
+| **Whack-a-Mole** | Press the colourful moles before they hide. 45 seconds. |
 | **Simon** | Watch the four colour blocks light up, then press them in the same order. Each round adds one more. White dots in the middle count rounds. |
 | **Text** | Type a message in the box and it scrolls across the board in a 3×5 pixel font. Rainbow or solid colour, adjustable speed. |
 | **Wordle** | Type guesses on the Mac keyboard (checked against the macOS dictionary). The board shows green / yellow / grey feedback, one pad per letter. |
