@@ -8,16 +8,28 @@ struct GameEntry: Identifiable, Hashable {
     func hash(into h: inout Hasher) { h.combine(id) }
 }
 
+/// Everything that moves without being a game, shown under the single "Animations" item.
+let animationCatalog: [(group: String, entries: [GameEntry])] = [
+    ("Quantum", [
+        GameEntry(id: "Quantum Walk") { QuantumWalk() },
+        GameEntry(id: "Particle in a Box") { SchrodingerBox() },
+        GameEntry(id: "Entangled Pairs") { EntangledPairs() },
+    ]),
+    ("Colour", [
+        GameEntry(id: "Rainbow Wave") { RainbowWave() },
+        GameEntry(id: "Plasma") { Plasma() },
+        GameEntry(id: "Kaleidoscope") { Kaleidoscope() },
+        GameEntry(id: "Lava Lamp") { LavaLamp() },
+        GameEntry(id: "Fireworks") { Fireworks() },
+        GameEntry(id: "Galaxy") { Galaxy() },
+    ]),
+]
+let animationEntries = animationCatalog.flatMap { $0.entries }
+let animationsID = "Animations"
+
+/// The sidebar. "Animations" is a single item; its `make` is never used directly.
 let catalog = [
-    GameEntry(id: "Quantum Walk") { QuantumWalk() },
-    GameEntry(id: "Particle in a Box") { SchrodingerBox() },
-    GameEntry(id: "Entangled Pairs") { EntangledPairs() },
-    GameEntry(id: "Rainbow Wave") { RainbowWave() },
-    GameEntry(id: "Plasma") { Plasma() },
-    GameEntry(id: "Kaleidoscope") { Kaleidoscope() },
-    GameEntry(id: "Lava Lamp") { LavaLamp() },
-    GameEntry(id: "Fireworks") { Fireworks() },
-    GameEntry(id: "Galaxy") { Galaxy() },
+    GameEntry(id: animationsID) { animationEntries[0].make() },
     GameEntry(id: "Simon") { Simon() },
     GameEntry(id: "Text") { Marquee() },
     GameEntry(id: "Wordle") { Wordle() },
@@ -31,13 +43,16 @@ let catalog = [
 final class AppModel: ObservableObject {
     @Published var screen = Screen()
     @Published var hint = ""
-    @Published var selected = catalog[0] { didSet { load(selected) } }
+    @Published var selected = catalog[0] { didSet { load(active) } }
+    @Published var animation = animationEntries[0] { didSet { if selected.id == animationsID { load(active) } } }
+    /// What is actually running: the chosen animation, or the selected game.
+    var active: GameEntry { selected.id == animationsID ? animation : selected }
     let link = BoardLink()
     private var loop: GameLoop
     private var timer: Timer?
 
     init() {
-        loop = GameLoop(catalog[0].make)
+        loop = GameLoop(animationEntries[0].make)
         hint = loop.game.hint
         link.onPress = { [weak self] idx in
             MainActor.assumeIsolated { self?.loop.press(idx % Proto.w, idx / Proto.w) }
@@ -99,6 +114,27 @@ struct TextControls: View {
     }
 }
 
+struct AnimationPicker: View {
+    @ObservedObject var model: AppModel
+    var body: some View {
+        VStack(spacing: 8) {
+            ForEach(animationCatalog, id: \.group) { group in
+                VStack(spacing: 4) {
+                    Text(group.group.uppercased()).font(.caption2.bold()).foregroundStyle(.secondary)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 6)], spacing: 6) {
+                        ForEach(group.entries) { e in
+                            Button(e.id) { model.animation = e }
+                                .buttonStyle(.bordered).controlSize(.small)
+                                .tint(model.animation == e ? .accentColor : nil)
+                                .fontWeight(model.animation == e ? .bold : .regular)
+                        }
+                    }
+                }
+            }
+        }.padding(.top, 10).padding(.horizontal).frame(maxWidth: 480)
+    }
+}
+
 struct ContentView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var link: BoardLink
@@ -110,17 +146,18 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(spacing: 12) {
+                        if model.selected.id == animationsID { AnimationPicker(model: model) }
                         BoardView(screen: model.screen, onPress: model.press)
                             .frame(height: 340).padding(.top)
                         if !model.hint.isEmpty {
                             Text(model.hint).font(.callout).multilineTextAlignment(.center)
                                 .frame(maxWidth: 440).padding(.horizontal)
                         }
-                        if quantumIDs.contains(model.selected.id) { QuantumControls(id: model.selected.id, settings: quantumSettings) }
-                        if animationIDs.contains(model.selected.id) { AnimControls(settings: animSettings) }
-                        if model.selected.id == "Rainbow Wave" { WaveControls(settings: waveSettings) }
-                        if model.selected.id == "Text" { TextControls(settings: marqueeSettings) }
-                        if model.selected.id == "Wordle" { WordleControls(st: wordleState) }
+                        if quantumIDs.contains(model.active.id) { QuantumControls(id: model.active.id, settings: quantumSettings) }
+                        if animationIDs.contains(model.active.id) { AnimControls(settings: animSettings) }
+                        if model.active.id == "Rainbow Wave" { WaveControls(settings: waveSettings) }
+                        if model.active.id == "Text" { TextControls(settings: marqueeSettings) }
+                        if model.active.id == "Wordle" { WordleControls(st: wordleState) }
                     }.frame(maxWidth: .infinity).padding(.bottom, 12)
                 }
                 Divider()
