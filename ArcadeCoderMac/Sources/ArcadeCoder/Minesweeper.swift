@@ -2,6 +2,7 @@ import ArcadeKit
 
 final class Minesweeper: Game {
     override var title: String { "Minesweeper" }
+    override var hint: String { "Press pads to uncover them. Coloured numbers say how many mines touch a pad (blue 1, green 2, yellow 3, orange 4). Avoid the 18 mines and uncover every other pad to win." }
     static let mineCount = 18
     static let numberColors: [RGB] = [
         .off, RGB(0, 0, 220), RGB(0, 200, 0), RGB(230, 200, 0), RGB(230, 90, 0),
@@ -59,6 +60,7 @@ final class Minesweeper: Game {
 /// Tiny demo game: chase the green target.
 final class Chase: Game {
     override var title: String { "Chase" }
+    override var hint: String { "Press the green pad as fast as you can. Each hit moves it and adds a blue dot at the top." }
     var target = (5, 5), score = 0
     override func onPress(_ x: Int, _ y: Int) {
         if (x, y) == target {

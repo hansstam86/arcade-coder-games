@@ -7,6 +7,7 @@ import ArcadeKit
 /// converts them. Wipe out the other colour to win. The border shows whose turn it is.
 final class ChainReaction: Game {
     override var title: String { "Chain Reaction" }
+    override var hint: String { "Cyan is you. Press one of your pads to add an orb. A full pad explodes into its neighbours and turns them cyan. Turn every magenta pad cyan to win." }
     override var restartDelay: Double { 0.1 }
 
     static let n = 8, off = 2, cells = 64

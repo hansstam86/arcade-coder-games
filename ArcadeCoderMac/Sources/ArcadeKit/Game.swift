@@ -20,6 +20,8 @@ public struct Screen: Equatable {
 
 open class Game {
     open var title: String { "Game" }
+    /// One plain-English line telling the player how to play.
+    open var hint: String { "" }
     open var restartDelay: Double { 2.5 }
     public internal(set) var finished = false
     public init() {}

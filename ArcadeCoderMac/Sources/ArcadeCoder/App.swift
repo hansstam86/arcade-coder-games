@@ -9,6 +9,7 @@ struct GameEntry: Identifiable, Hashable {
 }
 
 let catalog = [
+    GameEntry(id: "Simon") { Simon() },
     GameEntry(id: "Text") { Marquee() },
     GameEntry(id: "Wordle") { Wordle() },
     GameEntry(id: "Minesweeper") { Minesweeper() },
@@ -20,6 +21,7 @@ let catalog = [
 @MainActor
 final class AppModel: ObservableObject {
     @Published var screen = Screen()
+    @Published var hint = ""
     @Published var selected = catalog[0] { didSet { load(selected) } }
     let link = BoardLink()
     private var loop: GameLoop
@@ -27,6 +29,7 @@ final class AppModel: ObservableObject {
 
     init() {
         loop = GameLoop(catalog[0].make)
+        hint = loop.game.hint
         link.onPress = { [weak self] idx in
             MainActor.assumeIsolated { self?.loop.press(idx % Proto.w, idx / Proto.w) }
         }
@@ -35,7 +38,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func load(_ e: GameEntry) { loop = GameLoop(e.make); tick() }
+    private func load(_ e: GameEntry) { loop = GameLoop(e.make); hint = loop.game.hint; tick() }
     func reset() { loop.reset(); tick() }
     func press(x: Int, y: Int) { loop.press(x, y); tick() }
 
@@ -97,6 +100,10 @@ struct ContentView: View {
         } detail: {
             VStack(spacing: 12) {
                 BoardView(screen: model.screen, onPress: model.press).padding()
+                if !model.hint.isEmpty {
+                    Text(model.hint).font(.callout).multilineTextAlignment(.center)
+                        .frame(maxWidth: 480).padding(.horizontal)
+                }
                 if model.selected.id == "Text" { TextControls(settings: marqueeSettings) }
                 if model.selected.id == "Wordle" { WordleControls(st: wordleState) }
                 HStack {

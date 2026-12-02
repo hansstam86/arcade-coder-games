@@ -71,6 +71,7 @@ let wordleState = WordleState()
 /// Wordle on the board: one pad per letter, spaced out so each guess reads as a row.
 final class Wordle: Game {
     override var title: String { "Wordle" }
+    override var hint: String { "Guess the 5-letter word in 6 tries. Green = right letter, right spot. Yellow = in the word, wrong spot. Grey = not in the word." }
     override var restartDelay: Double { 0.1 }
     static let green = RGB(0, 200, 0), yellow = RGB(235, 170, 0), grey = RGB(45, 45, 55)
     static let typed = RGB(140, 140, 160), empty = RGB(10, 10, 18)

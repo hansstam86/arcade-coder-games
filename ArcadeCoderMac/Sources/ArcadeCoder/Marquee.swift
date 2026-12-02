@@ -20,6 +20,7 @@ let marqueeSettings = MarqueeSettings()
 /// Scrolling text in a 3x5 pixel font (ported from marquee.py).
 final class Marquee: Game {
     override var title: String { "Text" }
+    override var hint: String { "Type a message in the box below and it scrolls across the board." }
     private var columns: [[Bool]] = []
     private var shownText = "\u{0}"
     private var offset = -12.0

@@ -5,6 +5,7 @@ import ArcadeKit
 /// the right third to move right, the middle to rotate.
 final class Tetris: Game {
     override var title: String { "Tetris" }
+    override var hint: String { "Press the left side of the board to move the piece left, the right side to move it right, and the middle to rotate it. Fill a whole row to clear it." }
 
     struct Piece { let cells: [(Int, Int)]; let color: RGB }
     static let pieces: [String: Piece] = [
