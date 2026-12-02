@@ -10,16 +10,9 @@ let palette6: [RGB] = [
 class Round: Anim {
     var overAt: Date?
     var isOver: Bool { overAt != nil }
-    func finish() { if overAt == nil { overAt = Date() } }
-    func tickOver(after: Double = 3) { if let t = overAt, Date().timeIntervalSince(t) > after { end() } }
+    /// End the round with a result; the shared end screen takes over from here.
+    func finish(won: Bool) { if overAt == nil { overAt = Date(); end(won: won) } }
     override func update(_ dt: Double) { t += min(dt, 0.2) }  // games run in real time, not on the speed slider
-    func rainbowFill(_ s: inout Screen) {
-        for y in 0..<Proto.h { for x in 0..<Proto.w { s.set(x, y, hsv(t * 0.6 + Double(x + y) / 12)) } }
-    }
-    func redFlash(_ s: inout Screen) {
-        let c: RGB = sin(t * 9) > 0 ? RGB(255, 0, 0) : RGB(80, 0, 0)
-        for i in 0..<Proto.n { s.px[i] = c }
-    }
 }
 
 // MARK: - Whack-a-Mole
@@ -43,10 +36,10 @@ final class WhackAMole: Round {
 
     override func update(_ dt: Double) {
         super.update(dt)
-        guard !isOver else { tickOver(after: 4); return }
+        guard !isOver else { return }
         let d = min(dt, 0.2)
         elapsed += d
-        if elapsed >= Self.total { moles = []; finish(); return }
+        if elapsed >= Self.total { moles = []; finish(won: true); return }  // time up: every round is a result
         moles.removeAll { m in
             if let h = m.hitAt { return elapsed - h > 0.25 }
             return elapsed - m.born > m.life
@@ -63,10 +56,6 @@ final class WhackAMole: Round {
 
     override func draw(_ s: inout Screen) {
         s.clear()
-        if isOver {
-            for i in 0..<min(hits, Proto.n) { s.px[i] = hsv(Double(i) / 144 + t * 0.2) }
-            return
-        }
         for cy in 0..<Self.rows { for cx in 0..<Self.cols {
             let dirt = (cx + cy) % 2 == 0 ? RGB(45, 28, 12) : RGB(60, 38, 16)
             for dy in 0..<2 { for dx in 0..<2 { s.set(cx * 2 + dx, cy * 2 + dy, dirt) } }
@@ -127,13 +116,10 @@ final class ColourFlood: Round {
         guard colour != grid[0] else { return }
         for i in region() { grid[i] = colour }
         moves += 1
-        if grid.allSatisfy({ $0 == grid[0] }) { won = true; finish() } else if moves >= Self.limit { finish() }
+        if grid.allSatisfy({ $0 == grid[0] }) { won = true; finish(won: true) } else if moves >= Self.limit { finish(won: false) }
     }
 
-    override func update(_ dt: Double) { super.update(dt); tickOver() }
-
     override func draw(_ s: inout Screen) {
-        if isOver { if won { rainbowFill(&s) } else { redFlash(&s) }; return }
         s.clear()
         for cy in 0..<Self.n { for cx in 0..<Self.n { s.set(cx + 1, cy + 1, palette6[grid[cy * Self.n + cx]]) } }
         let frac = Double(Self.limit - moves) / Double(Self.limit)
@@ -171,7 +157,7 @@ final class MemoryMatch: Round {
             first = nil; turns += 1
             if faces[f] == faces[i] {
                 matched[f] = true; matched[i] = true
-                if matched.allSatisfy({ $0 }) { finish() }
+                if matched.allSatisfy({ $0 }) { finish(won: true) }
             } else { mismatch = (f, i, Date()) }
         } else { first = i }
     }
@@ -179,11 +165,9 @@ final class MemoryMatch: Round {
     override func update(_ dt: Double) {
         super.update(dt)
         if let m = mismatch, Date().timeIntervalSince(m.at) > 0.9 { up[m.a] = false; up[m.b] = false; mismatch = nil }
-        tickOver()
     }
 
     override func draw(_ s: inout Screen) {
-        if isOver { rainbowFill(&s); return }
         s.px = [RGB](repeating: RGB(5, 5, 12), count: Proto.n)
         for i in 0..<16 {
             let ox = (i % 4) * 3, oy = (i / 4) * 3
@@ -246,7 +230,7 @@ final class Snake: Round {
 
     override func update(_ dt: Double) {
         super.update(dt)
-        guard !isOver else { tickOver(after: 2.5); return }
+        guard !isOver else { return }
         clock += min(dt, 0.2)
         guard clock >= interval else { return }
         clock = 0
@@ -255,7 +239,7 @@ final class Snake: Round {
         let nh = ((head.0 + dir.0 + Proto.w) % Proto.w, (head.1 + dir.1 + Proto.h) % Proto.h)
         let eating = nh == food
         let bodyToCheck = eating ? body : Array(body.dropFirst())
-        if bodyToCheck.contains(where: { $0 == nh }) { finish(); return }
+        if bodyToCheck.contains(where: { $0 == nh }) { finish(won: false); return }
         body.append(nh)
         if eating { placeFood() } else { body.removeFirst() }
     }
@@ -332,7 +316,7 @@ final class Breakout: Round {
 
     override func update(_ dt: Double) {
         super.update(dt)
-        guard !isOver else { tickOver(); return }
+        guard !isOver else { return }
         if vy == 0 && vx == 0 {
             bx = px
             if t >= serveAt { launch() }
@@ -348,8 +332,9 @@ final class Breakout: Round {
             var ny = by + vy * h
             if ny < 0 { ny = 0; vy = abs(vy) }
             if let i = brick(bx, ny) { bricks[i] = false; broken += 1; vy = -vy; ny = by }
-            if vy > 0, ny >= 11, by < 11, abs(bx - px) <= 1.7 {
-                let off = max(-1, min(1, (bx - px) / 1.7)), sp = speed
+            // the paddle covers pads px-1...px+1, i.e. x in [px-1, px+2)
+            if vy > 0, ny >= 11, by < 11, abs(Int(floor(bx)) - Int(px)) <= 1 {
+                let off = max(-1, min(1, (bx - (px + 0.5)) / 1.5)), sp = speed
                 vx = sp * 0.8 * off
                 vy = -max(sp * 0.45, (sp * sp - vx * vx).squareRoot())
                 ny = 10.99
@@ -357,15 +342,14 @@ final class Breakout: Round {
             by = ny
             if by >= 12 {
                 lives -= 1
-                if lives <= 0 { finish() } else { serve() }
+                if lives <= 0 { finish(won: false) } else { serve() }
                 return
             }
-            if bricks.allSatisfy({ !$0 }) { won = true; finish(); return }
+            if bricks.allSatisfy({ !$0 }) { won = true; finish(won: true); return }
         }
     }
 
     override func draw(_ s: inout Screen) {
-        if isOver { if won { rainbowFill(&s) } else { redFlash(&s) }; return }
         s.clear(RGB(0, 0, 8))
         for i in 0..<bricks.count where bricks[i] { s.set(i % 12, i / 12 + 1, Self.rowColors[i / 12]) }
         for l in 0..<lives { s.set(l, 0, RGB(255, 255, 255)) }
@@ -404,13 +388,10 @@ final class LightsOut: Round {
     override func onPress(_ x: Int, _ y: Int) {
         guard !isOver, x % 3 < 2, y % 3 < 2, x / 3 < 4, y / 3 < 4 else { return }
         flip((y / 3) * 4 + x / 3); moves += 1
-        if on.allSatisfy({ !$0 }) { finish() }
+        if on.allSatisfy({ !$0 }) { finish(won: true) }
     }
 
-    override func update(_ dt: Double) { super.update(dt); tickOver() }
-
     override func draw(_ s: inout Screen) {
-        if isOver { rainbowFill(&s); return }
         s.clear()
         for i in 0..<16 {
             let cx = i % 4, cy = i / 4

@@ -51,6 +51,18 @@ The sidebar has three items: **Animations** (quantum and colour), **Games**, and
 | **Minesweeper** | Press pads to uncover them. Colours are neighbour-mine counts (blue 1, green 2, yellow 3, orange 4). 18 mines; the first press is safe. Right-click (or Control-click) in the window to flag a mine. |
 | **Chase** | Press the green pad as fast as you can. |
 
+## Winning and losing
+
+Every game ends the same way on the board:
+
+1. **Reveal** (about 1 s): the game shows how it ended, such as the mines in Minesweeper or the snake flashing red.
+2. **Celebrate** (about 2 s): a win bursts into a rainbow ripple with sparkles; a loss fades the board to red.
+3. **Result**: your score in big digits (or a ✓ / ✗), with gold sparkles across the top for a new best.
+   A pulsing green ▶ means **press any pad to play again** (or click the board, or hit Space in the window).
+   It also restarts by itself after 15 seconds.
+
+The window shows a matching banner under the board.
+
 ## In the window
 
 - **Click** the virtual board to press pads (a press fires on mouse-down). **Right-click** or **Control-click** is a second kind of press; Minesweeper uses it for flags.
@@ -78,7 +90,8 @@ final class Blink: Game {
 
 Then add `GameEntry(id: "Blink") { Blink() }` to `catalog` in
 [App.swift](Sources/ArcadeCoder/App.swift). Coordinates are display RGB with (0,0) at the
-top-left. Call `end()` to finish a game; the loop restarts it after `restartDelay`. Optional extras:
+top-left. Call `end(won: true)` / `end(won: false)` to finish a round with the shared win / lose screen
+(plain `end()` restarts quietly after `restartDelay`). Optional extras:
 `onKey(_:)` for arrow keys and Space, `onSecondaryPress` for right-click, and `score` /
 `finalScore` / `lowerIsBetter` / `scoreLabel` to get a score line and a saved best.
 

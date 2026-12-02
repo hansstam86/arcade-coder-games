@@ -59,8 +59,8 @@ final class WordleState: ObservableObject {
             let old = keyMarks[c] ?? .none
             if rank(m) > rank(old) { keyMarks[c] = m }
         }
-        if won { message = "Solved in \(guesses.count)! New word coming up…"; finishedAt = Date() }
-        else if lost { message = "The word was \(answer.uppercased()). New word coming up…"; finishedAt = Date() }
+        if won { message = "Solved in \(guesses.count)! Press any pad, click the board or hit Space for a new word."; finishedAt = Date() }
+        else if lost { message = "The word was \(answer.uppercased()). Press any pad, click the board or hit Space for a new word."; finishedAt = Date() }
         else { message = "\(Self.maxGuesses - guesses.count) guesses left" }
     }
     private func rank(_ m: Mark) -> Int { switch m { case .none: 0; case .absent: 1; case .present: 2; case .correct: 3 } }
@@ -84,7 +84,7 @@ final class Wordle: Game {
     override var scoreLabel: String { "Guesses" }
 
     override func update(_ dt: Double) {
-        if let t = wordleState.finishedAt, Date().timeIntervalSince(t) > 5 { end() }
+        if wordleState.over { end(won: wordleState.won) }
     }
 
     override func draw(_ s: inout Screen) {

@@ -38,7 +38,7 @@ final class Tetris: Game {
         kind = Self.pieces.keys.randomElement()!
         let p = Self.pieces[kind]!
         cells = p.cells; color = p.color; px = 5; py = 0
-        if collides(cells, px, py) { deadAt = Date() }
+        if collides(cells, px, py) { deadAt = Date(); end(won: false) }
     }
 
     func collides(_ cells: [(Int, Int)], _ px: Int, _ py: Int) -> Bool {
@@ -88,10 +88,7 @@ final class Tetris: Game {
     }
 
     override func update(_ dt: Double) {
-        if let t = deadAt {
-            if Date().timeIntervalSince(t) > 3.5 { end() }
-            return
-        }
+        if deadAt != nil { return }
         let now = Date()
         if now.timeIntervalSince(nextFall) > 1 { nextFall = now }  // after a Mac sleep, don't replay missed drops
         while now >= nextFall && deadAt == nil {
@@ -101,13 +98,12 @@ final class Tetris: Game {
     }
 
     override func draw(_ s: inout Screen) {
-        if deadAt != nil {  // game over: one green pad per cleared line
-            s.clear()
-            for i in 0..<min(lines, Proto.n) { s.px[i] = RGB(0, 160, 0) }
-            return
-        }
         s.clear(RGB(0, 0, 2))
         for y in 0..<Proto.h { for x in 0..<Proto.w { if let c = field[y][x] { s.set(x, y, c) } } }
+        if deadAt != nil {  // topped out: the stack glows red
+            for i in 0..<Proto.n where s.px[i] != RGB(0, 0, 2) { s.px[i] = RGB(max(s.px[i].r, 200), s.px[i].g / 4, s.px[i].b / 4) }
+            return
+        }
         for (dx, dy) in cells { s.set(px + dx, py + dy, color) }
     }
 }

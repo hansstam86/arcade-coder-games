@@ -36,7 +36,7 @@ final class Simon: Game {
 
     override func onPress(_ x: Int, _ y: Int) {
         guard phase == .input, let q = quadrant(x, y) else { return }
-        if q != seq[inputIdx] { phase = .over; overAt = Date(); lit = nil; return }
+        if q != seq[inputIdx] { phase = .over; overAt = Date(); lit = nil; end(won: false); return }
         lit = q; clock = 0
         inputIdx += 1
         if inputIdx == seq.count { phase = .pause; clock = -0.2 }
@@ -58,7 +58,6 @@ final class Simon: Game {
         case .pause where clock >= 0.7:
             lit = nil; seq.append(Int.random(in: 0..<4))
             phase = .showing; showIdx = 0; showOn = false; clock = 0
-        case .over where Date().timeIntervalSince(overAt) > 3: end()
         default: break
         }
         if phase == .pause, lit != nil, clock >= 0.3 { lit = nil }

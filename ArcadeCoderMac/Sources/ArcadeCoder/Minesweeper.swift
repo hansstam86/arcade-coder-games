@@ -45,14 +45,14 @@ final class Minesweeper: Game {
         let idx = y * Proto.w + x
         guard !revealed.contains(idx), !flags.contains(idx) else { return }
         if !placed { placeMines(safe: idx) }
-        if mines.contains(idx) { boom = true; end(); return }
+        if mines.contains(idx) { boom = true; end(won: false); return }
         var stack = [idx]
         while let cur = stack.popLast() {
             if revealed.contains(cur) || mines.contains(cur) { continue }
             revealed.insert(cur); flags.remove(cur)
             if counts[cur] == 0 { stack += Self.neighbors(cur).filter { !revealed.contains($0) } }
         }
-        if revealed.count == Proto.n - Self.mineCount { won = true; end() }
+        if revealed.count == Proto.n - Self.mineCount { won = true; end(won: true) }
     }
 
     override func draw(_ s: inout Screen) {
