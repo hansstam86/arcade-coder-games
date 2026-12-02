@@ -11,6 +11,11 @@ board — and in Chrome/Edge, hit **⚡ Run on board** to drive a real Arcade
 Coder over Web Bluetooth, straight from the page, nothing installed. The same
 file also runs locally with `--hw`.
 
+**🖥 Native Mac app, no Python:** [ArcadeCoderMac](ArcadeCoderMac/) is a SwiftUI +
+CoreBluetooth app for the same board — Simon, Wordle (type on the Mac, feedback on the
+board), scrolling text, Tetris, Chain Reaction and Minesweeper, with a clickable virtual
+board that mirrors the real one. See its [README](ArcadeCoderMac/README.md) to build it.
+
 Working games — all launchable from an on-board menu ([arcade.py](arcade.py)):
 
 - **Minesweeper** ([minesweeper.py](minesweeper.py)) — 12×12, 18 mines, colour-coded
