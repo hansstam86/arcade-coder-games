@@ -5,7 +5,7 @@ import ArcadeKit
 /// the right third to move right, the middle to rotate.
 final class Tetris: Game {
     override var title: String { "Tetris" }
-    override var hint: String { "Press the left side of the board to move the piece left, the right side to move it right, and the middle to rotate it. Fill a whole row to clear it." }
+    override var hint: String { "Press the left side of the board to move the piece left, the right side to move it right, and the middle to rotate it. Fill a whole row to clear it. In the window: arrow keys move and rotate, Down drops one row, Space drops all the way." }
 
     struct Piece { let cells: [(Int, Int)]; let color: RGB }
     static let pieces: [String: Piece] = [
@@ -48,18 +48,34 @@ final class Tetris: Game {
         }
     }
 
+    override var score: Int? { lines }
+    override var scoreLabel: String { "Lines" }
+
+    func shift(_ d: Int) { if !collides(cells, px + d, py) { px += d } }
+    func rotate() {
+        guard kind != "O" else { return }
+        let rot = cells.map { (-$0.1, $0.0) }
+        for shift in [0, -1, 1, -2, 2] where !collides(rot, px + shift, py) {
+            cells = rot; px += shift; break
+        }
+    }
+
     override func onPress(_ x: Int, _ y: Int) {
         guard deadAt == nil else { return }
-        if x < 4 {
-            if !collides(cells, px - 1, py) { px -= 1 }
-        } else if x >= 8 {
-            if !collides(cells, px + 1, py) { px += 1 }
-        } else if kind != "O" {
-            let rot = cells.map { (-$0.1, $0.0) }
-            for shift in [0, -1, 1, -2, 2] where !collides(rot, px + shift, py) {
-                cells = rot; px += shift; break
-            }
+        if x < 4 { shift(-1) } else if x >= 8 { shift(1) } else { rotate() }
+    }
+
+    override func onKey(_ key: GameKey) -> Bool {
+        guard deadAt == nil else { return false }
+        switch key {
+        case .left: shift(-1)
+        case .right: shift(1)
+        case .up: rotate()
+        case .down: if !collides(cells, px, py + 1) { py += 1 }      // soft drop
+        case .action: while !collides(cells, px, py + 1) { py += 1 }  // hard drop
+            lock(); nextFall = Date().addingTimeInterval(fallInterval)
         }
+        return true
     }
 
     func lock() {
@@ -77,6 +93,7 @@ final class Tetris: Game {
             return
         }
         let now = Date()
+        if now.timeIntervalSince(nextFall) > 1 { nextFall = now }  // after a Mac sleep, don't replay missed drops
         while now >= nextFall && deadAt == nil {
             if collides(cells, px, py + 1) { lock() } else { py += 1 }
             nextFall = nextFall.addingTimeInterval(fallInterval)

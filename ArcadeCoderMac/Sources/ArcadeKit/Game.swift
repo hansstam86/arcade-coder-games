@@ -19,6 +19,9 @@ public struct Screen: Equatable {
     public var deviceBytes: [UInt8] { px.flatMap { [$0.b, $0.g, $0.r] } }
 }
 
+/// Keys the Mac window forwards to games (arrows and space).
+public enum GameKey { case up, down, left, right, action }
+
 open class Game {
     open var title: String { "Game" }
     /// One plain-English line telling the player how to play.
@@ -28,6 +31,16 @@ open class Game {
     public init() {}
     open func start() {}
     open func onPress(_ x: Int, _ y: Int) {}
+    /// Right-click / Control-click in the window (the board itself only has plain presses).
+    open func onSecondaryPress(_ x: Int, _ y: Int) {}
+    /// Keyboard input from the window. Return true if the game used the key.
+    open func onKey(_ key: GameKey) -> Bool { false }
+    /// Live score shown under the board, or nil for no score.
+    open var score: Int? { nil }
+    /// Score recorded as a best when the game finishes; nil means this round doesn't count.
+    open var finalScore: Int? { score }
+    open var lowerIsBetter: Bool { false }
+    open var scoreLabel: String { "Score" }
     open func update(_ dt: Double) {}
     open func draw(_ screen: inout Screen) {}
     /// Finish the game; the loop restarts it after `restartDelay`.
@@ -41,6 +54,8 @@ public final class GameLoop {
     private let make: () -> Game
     private var last = Date()
     private var finishedAt: Date?
+    /// Called once each time a game finishes (before it restarts).
+    public var onFinish: ((Game) -> Void)?
 
     public init(_ make: @escaping () -> Game) {
         self.make = make
@@ -60,16 +75,29 @@ public final class GameLoop {
         if game.finished { game.draw(&screen) }  // show the final frame
     }
 
+    public func secondaryPress(_ x: Int, _ y: Int) {
+        guard !game.finished else { return }
+        game.onSecondaryPress(x, y)
+    }
+
+    public func key(_ k: GameKey) -> Bool {
+        guard !game.finished else { return false }
+        let used = game.onKey(k)
+        if game.finished { game.draw(&screen) }
+        return used
+    }
+
     @discardableResult
     public func tick() -> Screen {
         let now = Date()
         if game.finished {
             if let t = finishedAt {
                 if now.timeIntervalSince(t) >= game.restartDelay { restart() }
-            } else { finishedAt = now }
+            } else { finishedAt = now; onFinish?(game) }
             return screen
         }
-        let dt = now.timeIntervalSince(last); last = now
+        // cap dt so a stall or Mac sleep doesn't fast-forward the game
+        let dt = min(now.timeIntervalSince(last), 0.25); last = now
         game.update(dt)
         game.draw(&screen)
         return screen

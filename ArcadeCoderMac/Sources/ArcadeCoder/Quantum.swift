@@ -11,8 +11,8 @@ enum PotentialKind: String, CaseIterable, Identifiable {
 }
 
 final class QuantumSettings: ObservableObject {
-    @Published var walkMode = WalkMode.look
-    @Published var potential = PotentialKind.slit
+    @Published var walkMode = Prefs.raw("q.walkMode", WalkMode.look) { didSet { Prefs.set(walkMode.rawValue, "q.walkMode") } }
+    @Published var potential = Prefs.raw("q.potential", PotentialKind.slit) { didSet { Prefs.set(potential.rawValue, "q.potential") } }
 }
 let quantumSettings = QuantumSettings()
 let quantumIDs: Set<String> = ["Quantum Walk", "Particle in a Box"]
@@ -275,7 +275,7 @@ final class EntangledPairs: Anim {
     }
 
     override func update(_ dt: Double) {
-        super.update(dt)
+        t += min(dt, 0.2)  // real time: this one has no speed slider
         for k in pairs.indices { if pairs[k].bit != nil, Date().timeIntervalSince(pairs[k].at) > 4 { pairs[k].bit = nil } }
     }
 

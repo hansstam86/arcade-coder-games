@@ -17,6 +17,9 @@ public final class BoardLink: NSObject, ObservableObject, CBCentralManagerDelega
     private var callbackChar: CBCharacteristic?
     private var wantConnected = false
     private var writeInFlight = false
+    private var writeStartedAt = Date.distantPast
+    private let writeTimeout = 3.0     // a write that never completes means the link is dead
+    private let connectTimeout = 12.0  // CoreBluetooth connects never time out on their own
     private var lastSent: [UInt8]?
     private var lastSendTime = Date.distantPast
     private var sentFrames: [[UInt8]] = []
@@ -48,7 +51,8 @@ public final class BoardLink: NSObject, ObservableObject, CBCentralManagerDelega
     // MARK: connection flow
 
     private func begin() {
-        guard wantConnected, let c = central, c.state == .poweredOn else { return }
+        guard wantConnected, let c = central, c.state == .poweredOn,
+              state != .scanning, state != .connecting, state != .preparing, state != .ready else { return }
         if let s = UserDefaults.standard.string(forKey: savedKey), let id = UUID(uuidString: s),
            let p = c.retrievePeripherals(withIdentifiers: [id]).first {
             attach(p, "Connecting to saved board…")
@@ -56,12 +60,24 @@ public final class BoardLink: NSObject, ObservableObject, CBCentralManagerDelega
         }
         state = .scanning; detail = "Scanning for Arcade Coder…"
         c.scanForPeripherals(withServices: nil, options: nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in
+            guard let self, self.state == .scanning else { return }
+            self.detail = "Still looking… is the board on, and not connected to another app (ArcadeOS, the web Studio)?"
+        }
     }
 
     private func attach(_ p: CBPeripheral, _ msg: String) {
         peripheral = p; p.delegate = self
         state = .connecting; detail = msg
         central?.connect(p, options: nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + connectTimeout) { [weak self] in
+            guard let self, self.state == .connecting, self.peripheral === p else { return }
+            // the saved board may be off or out of range: forget it and scan afresh
+            self.central?.cancelPeripheralConnection(p)
+            UserDefaults.standard.removeObject(forKey: self.savedKey)
+            self.reset(.idle, "Couldn't reach the board; scanning again…")
+            self.begin()
+        }
     }
 
     private func retryLater() {
@@ -97,15 +113,14 @@ public final class BoardLink: NSObject, ObservableObject, CBCentralManagerDelega
 
     public func centralManager(_ c: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
         reset(.idle, "Connect failed: \(error?.localizedDescription ?? "unknown"); retrying…")
+        UserDefaults.standard.removeObject(forKey: savedKey)
         retryLater()
     }
 
     public func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
         guard wantConnected else { return }
-        reset(.idle, "Disconnected; retrying…")
-        // a stale saved id can fail forever: fall back to a fresh scan
-        UserDefaults.standard.removeObject(forKey: savedKey)
-        retryLater()
+        reset(.idle, "Disconnected; reconnecting…")
+        retryLater()  // keep the saved board: the connect timeout handles a stale one
     }
 
     public func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
@@ -141,9 +156,15 @@ public final class BoardLink: NSObject, ObservableObject, CBCentralManagerDelega
 
     /// Send a frame if it changed and the link is free. Call as often as you like.
     public func send(_ deviceBytes: [UInt8]) {
+        if state == .ready, writeInFlight, Date().timeIntervalSince(writeStartedAt) > writeTimeout {
+            writeInFlight = false
+            detail = "Board stopped responding; reconnecting…"
+            if let p = peripheral { central?.cancelPeripheralConnection(p) }  // didDisconnect retries
+            return
+        }
         guard state == .ready, !writeInFlight, let p = peripheral, let cmd = commandChar,
               deviceBytes != lastSent, Date().timeIntervalSince(lastSendTime) >= minInterval else { return }
-        writeInFlight = true
+        writeInFlight = true; writeStartedAt = Date()
         lastSent = deviceBytes; lastSendTime = Date()
         sentFrames.append(deviceBytes); if sentFrames.count > 4 { sentFrames.removeFirst() }
         p.writeValue(Proto.paintFrame(deviceBytes), for: cmd, type: .withResponse)

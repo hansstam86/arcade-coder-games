@@ -4,9 +4,11 @@ import ArcadeKit
 /// Live settings for the Text game, edited in the UI.
 final class MarqueeSettings: ObservableObject {
     @Published var text: String { didSet { UserDefaults.standard.set(text, forKey: "marqueeText") } }
-    @Published var rainbow = true
-    @Published var color = Color(red: 0, green: 0.8, blue: 1)
-    @Published var speed = 7.0  // pixels per second
+    @Published var rainbow = Prefs.bool("text.rainbow", true) { didSet { Prefs.set(rainbow, "text.rainbow") } }
+    @Published var color = Color(red: Prefs.double("text.r", 0), green: Prefs.double("text.g", 0.8), blue: Prefs.double("text.b", 1)) {
+        didSet { let c = rgb; Prefs.set(Double(c.r) / 255, "text.r"); Prefs.set(Double(c.g) / 255, "text.g"); Prefs.set(Double(c.b) / 255, "text.b") }
+    }
+    @Published var speed = Prefs.double("text.speed", 7.0) { didSet { Prefs.set(speed, "text.speed") } }  // pixels per second
     init() { text = UserDefaults.standard.string(forKey: "marqueeText") ?? "HELLO ARCADE CODER  " }
 
     var rgb: RGB {

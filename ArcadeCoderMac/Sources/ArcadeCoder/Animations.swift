@@ -3,7 +3,7 @@ import ArcadeKit
 
 /// Shared speed for the animation games.
 final class AnimSettings: ObservableObject {
-    @Published var speed = 1.0
+    @Published var speed = Prefs.double("anim.speed", 1.0) { didSet { Prefs.set(speed, "anim.speed") } }
 }
 let animSettings = AnimSettings()
 let animationIDs: Set<String> = ["Plasma", "Kaleidoscope", "Lava Lamp", "Fireworks", "Galaxy"]

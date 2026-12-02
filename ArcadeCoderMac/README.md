@@ -47,10 +47,17 @@ The sidebar has three items: **Animations** (quantum and colour), **Games**, and
 | **Simon** | Watch the four colour blocks light up, then press them in the same order. Each round adds one more. White dots in the middle count rounds. |
 | **Text** | Type a message in the box and it scrolls across the board in a 3×5 pixel font. Rainbow or solid colour, adjustable speed. |
 | **Wordle** | Type guesses on the Mac keyboard (checked against the macOS dictionary). The board shows green / yellow / grey feedback, one pad per letter. |
-| **Chain Reaction** | You are cyan, the Mac is magenta. Full pads explode into their neighbours and convert them; wipe out the other colour. |
-| **Tetris** | Press the left third to move left, the right third to move right, the middle to rotate. |
-| **Minesweeper** | Press pads to uncover them. Colours are neighbour-mine counts (blue 1, green 2, yellow 3, orange 4). 18 mines; the first press is safe. |
+| **Tetris** | Press the left third to move left, the right third to move right, the middle to rotate. In the window: arrows move and rotate, Down soft-drops, Space hard-drops. |
+| **Minesweeper** | Press pads to uncover them. Colours are neighbour-mine counts (blue 1, green 2, yellow 3, orange 4). 18 mines; the first press is safe. Right-click (or Control-click) in the window to flag a mine. |
 | **Chase** | Press the green pad as fast as you can. |
+
+## In the window
+
+- **Click** the virtual board to press pads (a press fires on mouse-down). **Right-click** or **Control-click** is a second kind of press; Minesweeper uses it for flags.
+- **Arrow keys and Space** go to the game when it uses them: Tetris, Snake and Breakout. They're ignored while you're typing in a text field.
+- **Score and best:** games with a score show it under the board, with your best (kept between launches).
+- **Brightness** slider in the bottom bar: left dims, right lifts dim colours so they show up on the LEDs.
+- The app **remembers** the last game or animation and all its settings, and **quits when you close the window**, so the board is free for other apps.
 
 ## Add your own game
 
@@ -71,7 +78,9 @@ final class Blink: Game {
 
 Then add `GameEntry(id: "Blink") { Blink() }` to `catalog` in
 [App.swift](Sources/ArcadeCoder/App.swift). Coordinates are display RGB with (0,0) at the
-top-left. Call `end()` to finish a game; the loop restarts it after `restartDelay`.
+top-left. Call `end()` to finish a game; the loop restarts it after `restartDelay`. Optional extras:
+`onKey(_:)` for arrow keys and Space, `onSecondaryPress` for right-click, and `score` /
+`finalScore` / `lowerIsBetter` / `scoreLabel` to get a score line and a saved best.
 
 ## How it works
 
@@ -113,7 +122,9 @@ ArcadeCoderMac/
 
 - **"Bluetooth permission denied"**: enable it for Arcade Coder in System Settings.
 - **Stuck scanning**: make sure the board is on, and that no other app (ArcadeOS, the web
-  Studio) is connected to it.
+  Studio) is connected to it. After 15 seconds the status line says so.
+- **Board froze but the app says connected**: the app now notices a write that never
+  completes (3 s) and reconnects by itself.
 - **Board shows nothing after switching tools**: the firmware can wedge when modules are
   switched; power-cycle the board.
 

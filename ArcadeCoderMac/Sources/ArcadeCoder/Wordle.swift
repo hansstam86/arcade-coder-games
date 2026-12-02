@@ -76,7 +76,12 @@ final class Wordle: Game {
     static let green = RGB(0, 200, 0), yellow = RGB(235, 170, 0), grey = RGB(45, 45, 55)
     static let typed = RGB(140, 140, 160), empty = RGB(10, 10, 18)
 
-    override func start() { wordleState.newGame() }
+    // keep a game in progress when you switch away and back; start fresh after a finished one
+    override func start() { if wordleState.over || wordleState.guesses.isEmpty { wordleState.newGame() } }
+    override var score: Int? { wordleState.guesses.count }
+    override var finalScore: Int? { wordleState.won ? wordleState.guesses.count : nil }
+    override var lowerIsBetter: Bool { true }
+    override var scoreLabel: String { "Guesses" }
 
     override func update(_ dt: Double) {
         if let t = wordleState.finishedAt, Date().timeIntervalSince(t) > 5 { end() }

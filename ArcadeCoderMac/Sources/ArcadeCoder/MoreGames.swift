@@ -32,12 +32,13 @@ final class WhackAMole: Round {
     struct Mole { var cell: Int; var hue: Double; var born: Double; var life: Double; var hitAt: Double? }
     static let cols = 6, rows = 5, total = 45.0
     var moles: [Mole] = []
-    var score = 0, elapsed = 0.0, nextSpawn = 0.6
+    var hits = 0, elapsed = 0.0, nextSpawn = 0.6
+    override var score: Int? { hits }
 
     override func onPress(_ x: Int, _ y: Int) {
         guard !isOver, y < Self.rows * 2 else { return }
         let cell = (y / 2) * Self.cols + x / 2
-        if let i = moles.firstIndex(where: { $0.cell == cell && $0.hitAt == nil }) { moles[i].hitAt = elapsed; score += 1 }
+        if let i = moles.firstIndex(where: { $0.cell == cell && $0.hitAt == nil }) { moles[i].hitAt = elapsed; hits += 1 }
     }
 
     override func update(_ dt: Double) {
@@ -63,7 +64,7 @@ final class WhackAMole: Round {
     override func draw(_ s: inout Screen) {
         s.clear()
         if isOver {
-            for i in 0..<min(score, Proto.n) { s.px[i] = hsv(Double(i) / 144 + t * 0.2) }
+            for i in 0..<min(hits, Proto.n) { s.px[i] = hsv(Double(i) / 144 + t * 0.2) }
             return
         }
         for cy in 0..<Self.rows { for cx in 0..<Self.cols {
@@ -91,6 +92,10 @@ final class ColourFlood: Round {
     static let n = 10, limit = 22
     var grid: [Int] = []
     var moves = 0, won = false
+    override var score: Int? { moves }
+    override var finalScore: Int? { won ? moves : nil }
+    override var lowerIsBetter: Bool { true }
+    override var scoreLabel: String { "Moves" }
     static let border: [(Int, Int)] = {
         var b: [(Int, Int)] = []
         for x in 0..<12 { b.append((x, 0)) }
@@ -150,6 +155,10 @@ final class MemoryMatch: Round {
     var up = [Bool](repeating: false, count: 16), matched = [Bool](repeating: false, count: 16)
     var first: Int?
     var mismatch: (a: Int, b: Int, at: Date)?
+    var turns = 0
+    override var score: Int? { turns }
+    override var lowerIsBetter: Bool { true }
+    override var scoreLabel: String { "Turns" }
 
     override func start() { faces = (Array(0..<8) + Array(0..<8)).shuffled() }
 
@@ -159,7 +168,7 @@ final class MemoryMatch: Round {
         guard !up[i], !matched[i] else { return }
         up[i] = true
         if let f = first {
-            first = nil
+            first = nil; turns += 1
             if faces[f] == faces[i] {
                 matched[f] = true; matched[i] = true
                 if matched.allSatisfy({ $0 }) { finish() }
@@ -193,12 +202,14 @@ final class MemoryMatch: Round {
 final class Snake: Round {
     override var title: String { "Snake" }
     override var hint: String {
-        "Press where you want the snake to go; it turns toward your press. Eat the pink pulsing food to grow. It wraps around the edges. Don't bite yourself!"
+        "Press where you want the snake to go (or use the arrow keys in the window). Eat the pink pulsing food to grow. It wraps around the edges. Don't bite yourself!"
     }
     var body: [(Int, Int)] = []
     var dir = (1, 0), pending = (1, 0)
     var food = (8, 6)
     var clock = 0.0
+    override var score: Int? { body.count - 3 }
+    override var scoreLabel: String { "Length" }
 
     override func start() {
         body = [(3, 6), (4, 6), (5, 6)]; dir = (1, 0); pending = dir; placeFood()
@@ -215,6 +226,20 @@ final class Snake: Round {
         guard dx != 0 || dy != 0 else { return }
         let nd = abs(dx) >= abs(dy) ? (dx > 0 ? 1 : -1, 0) : (0, dy > 0 ? 1 : -1)
         if nd != (-dir.0, -dir.1) { pending = nd }
+    }
+
+    override func onKey(_ key: GameKey) -> Bool {
+        guard !isOver else { return false }
+        let nd: (Int, Int)
+        switch key {
+        case .up: nd = (0, -1)
+        case .down: nd = (0, 1)
+        case .left: nd = (-1, 0)
+        case .right: nd = (1, 0)
+        case .action: return false
+        }
+        if nd != (-dir.0, -dir.1) { pending = nd }
+        return true
     }
 
     var interval: Double { max(0.2, 0.38 - 0.012 * Double(body.count)) }
@@ -256,7 +281,7 @@ final class Snake: Round {
 final class Breakout: Round {
     override var title: String { "Breakout" }
     override var hint: String {
-        "Press anywhere to move the paddle to that column and bounce the ball into the bricks. Clear every brick to win. You have 3 lives (the white dots at the top left)."
+        "Press anywhere (or use the arrow keys in the window) to move the paddle to that column and bounce the ball into the bricks. Clear every brick to win. You have 3 lives (the white dots at the top left)."
     }
     var bricks = [Bool](repeating: true, count: 12 * 4)  // rows y = 1...4
     var px = 5.0
@@ -264,6 +289,8 @@ final class Breakout: Round {
     var lives = 3, broken = 0
     var serveAt = 0.0
     var won = false
+    override var score: Int? { broken }
+    override var scoreLabel: String { "Bricks" }
 
     var speed: Double { min(9, 5 + 0.12 * Double(broken)) }
     static let rowColors = [RGB(255, 0, 0), RGB(255, 130, 0), RGB(255, 230, 0), RGB(0, 220, 60)]
@@ -279,6 +306,16 @@ final class Breakout: Round {
     override func onPress(_ x: Int, _ y: Int) {
         guard !isOver else { return }
         px = min(10, max(1, Double(x)))
+    }
+
+    override func onKey(_ key: GameKey) -> Bool {
+        guard !isOver else { return false }
+        switch key {
+        case .left: px = max(1, px - 1)
+        case .right: px = min(10, px + 1)
+        default: return false
+        }
+        return true
     }
 
     func launch() {
@@ -345,6 +382,10 @@ final class LightsOut: Round {
         "Turn off every light! Pressing a light flips it and its four neighbours (up, down, left, right). The puzzle is always solvable."
     }
     var on = [Bool](repeating: false, count: 16)
+    var moves = 0
+    override var score: Int? { moves }
+    override var lowerIsBetter: Bool { true }
+    override var scoreLabel: String { "Moves" }
 
     override func start() {
         repeat {
@@ -362,7 +403,7 @@ final class LightsOut: Round {
 
     override func onPress(_ x: Int, _ y: Int) {
         guard !isOver, x % 3 < 2, y % 3 < 2, x / 3 < 4, y / 3 < 4 else { return }
-        flip((y / 3) * 4 + x / 3)
+        flip((y / 3) * 4 + x / 3); moves += 1
         if on.allSatisfy({ !$0 }) { finish() }
     }
 

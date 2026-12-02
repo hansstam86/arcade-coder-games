@@ -22,7 +22,9 @@ final class Simon: Game {
     var showOn = false
     var overAt = Date()
 
-    var score: Int { max(0, seq.count - 1) }
+    var rounds: Int { max(0, seq.count - 1) }
+    override var score: Int? { rounds }
+    override var scoreLabel: String { "Rounds" }
     var stepOn: Double { max(0.3, 0.6 - 0.02 * Double(seq.count)) }
 
     override func start() { seq = [Int.random(in: 0..<4)]; phase = .intro; clock = 0 }
@@ -78,6 +80,6 @@ final class Simon: Game {
             let (ox, oy) = Self.origins[q]
             for dy in 0..<5 { for dx in 0..<5 { s.set(ox + dx, oy + dy, color) } }
         }
-        for k in 0..<min(score, 24) { s.set(5 + k % 2, k / 2, RGB(255, 255, 255)) }
+        for k in 0..<min(rounds, 24) { s.set(5 + k % 2, k / 2, RGB(255, 255, 255)) }
     }
 }
