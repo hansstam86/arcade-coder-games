@@ -10,6 +10,7 @@ struct GameEntry: Identifiable, Hashable {
 
 let catalog = [
     GameEntry(id: "Text") { Marquee() },
+    GameEntry(id: "Wordle") { Wordle() },
     GameEntry(id: "Minesweeper") { Minesweeper() },
     GameEntry(id: "Tetris") { Tetris() },
     GameEntry(id: "Chase") { Chase() },
@@ -96,6 +97,7 @@ struct ContentView: View {
             VStack(spacing: 12) {
                 BoardView(screen: model.screen, onPress: model.press).padding()
                 if model.selected.id == "Text" { TextControls(settings: marqueeSettings) }
+                if model.selected.id == "Wordle" { WordleControls(st: wordleState) }
                 HStack {
                     Circle().fill(color).frame(width: 10, height: 10)
                     Text(link.detail).font(.callout).foregroundStyle(.secondary)
@@ -107,7 +109,7 @@ struct ContentView: View {
                 }.padding([.horizontal, .bottom])
             }
         }
-        .frame(minWidth: 620, minHeight: 520)
+        .frame(minWidth: 640, minHeight: 860)
         .onAppear { link.connect() }
     }
     var color: Color {
