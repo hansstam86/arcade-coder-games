@@ -9,6 +9,12 @@ struct GameEntry: Identifiable, Hashable {
 }
 
 let catalog = [
+    GameEntry(id: "Rainbow Wave") { RainbowWave() },
+    GameEntry(id: "Plasma") { Plasma() },
+    GameEntry(id: "Kaleidoscope") { Kaleidoscope() },
+    GameEntry(id: "Lava Lamp") { LavaLamp() },
+    GameEntry(id: "Fireworks") { Fireworks() },
+    GameEntry(id: "Galaxy") { Galaxy() },
     GameEntry(id: "Simon") { Simon() },
     GameEntry(id: "Text") { Marquee() },
     GameEntry(id: "Wordle") { Wordle() },
@@ -107,6 +113,8 @@ struct ContentView: View {
                             Text(model.hint).font(.callout).multilineTextAlignment(.center)
                                 .frame(maxWidth: 440).padding(.horizontal)
                         }
+                        if animationIDs.contains(model.selected.id) { AnimControls(settings: animSettings) }
+                        if model.selected.id == "Rainbow Wave" { WaveControls(settings: waveSettings) }
                         if model.selected.id == "Text" { TextControls(settings: marqueeSettings) }
                         if model.selected.id == "Wordle" { WordleControls(st: wordleState) }
                     }.frame(maxWidth: .infinity).padding(.bottom, 12)
