@@ -14,6 +14,7 @@ public struct Screen: Equatable {
     public mutating func set(_ x: Int, _ y: Int, _ c: RGB) {
         if x >= 0, x < Proto.w, y >= 0, y < Proto.h { px[y * Proto.w + x] = c }
     }
+    public func get(_ x: Int, _ y: Int) -> RGB { px[y * Proto.w + x] }
     /// The hardware swaps red and blue.
     public var deviceBytes: [UInt8] { px.flatMap { [$0.b, $0.g, $0.r] } }
 }

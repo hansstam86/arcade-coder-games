@@ -8,7 +8,7 @@ enum WaveStyle: String, CaseIterable, Identifiable {
 
 /// Live settings for the Rainbow Wave, edited in the UI.
 final class WaveSettings: ObservableObject {
-    @Published var style = WaveStyle.diagonal
+    @Published var style = WaveStyle.swirl
     @Published var speed = 0.15      // full colour cycles per second
     @Published var size = 12.0       // wavelength in pads: smaller = more bands
 }
