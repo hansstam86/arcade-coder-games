@@ -11,6 +11,7 @@ struct GameEntry: Identifiable, Hashable {
 let catalog = [
     GameEntry(id: "Text") { Marquee() },
     GameEntry(id: "Minesweeper") { Minesweeper() },
+    GameEntry(id: "Tetris") { Tetris() },
     GameEntry(id: "Chase") { Chase() },
 ]
 
