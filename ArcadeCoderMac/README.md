@@ -29,6 +29,7 @@ Pick a game in the sidebar; a one-line how-to-play appears under the board.
 
 | Game | How to play |
 |---|---|
+| **Rainbow Wave** | A flowing rainbow animation. Pick a style (diagonal, sideways, rings, swirl), set speed and size, and press any pad to send a ripple across the board. |
 | **Simon** | Watch the four colour blocks light up, then press them in the same order. Each round adds one more. White dots in the middle count rounds. |
 | **Text** | Type a message in the box and it scrolls across the board in a 3×5 pixel font. Rainbow or solid colour, adjustable speed. |
 | **Wordle** | Type guesses on the Mac keyboard (checked against the macOS dictionary). The board shows green / yellow / grey feedback, one pad per letter. |
