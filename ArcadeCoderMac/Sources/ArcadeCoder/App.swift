@@ -9,6 +9,9 @@ struct GameEntry: Identifiable, Hashable {
 }
 
 let catalog = [
+    GameEntry(id: "Quantum Walk") { QuantumWalk() },
+    GameEntry(id: "Particle in a Box") { SchrodingerBox() },
+    GameEntry(id: "Entangled Pairs") { EntangledPairs() },
     GameEntry(id: "Rainbow Wave") { RainbowWave() },
     GameEntry(id: "Plasma") { Plasma() },
     GameEntry(id: "Kaleidoscope") { Kaleidoscope() },
@@ -113,6 +116,7 @@ struct ContentView: View {
                             Text(model.hint).font(.callout).multilineTextAlignment(.center)
                                 .frame(maxWidth: 440).padding(.horizontal)
                         }
+                        if quantumIDs.contains(model.selected.id) { QuantumControls(id: model.selected.id, settings: quantumSettings) }
                         if animationIDs.contains(model.selected.id) { AnimControls(settings: animSettings) }
                         if model.selected.id == "Rainbow Wave" { WaveControls(settings: waveSettings) }
                         if model.selected.id == "Text" { TextControls(settings: marqueeSettings) }

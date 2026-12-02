@@ -29,6 +29,9 @@ Pick a game in the sidebar; a one-line how-to-play appears under the board.
 
 | Game | How to play |
 |---|---|
+| **Quantum Walk** | A real 2D quantum walk. Brightness = probability, colour = quantum phase. In *Look* mode press a pad to ask "is the particle here?": a yes collapses it there, a no reshapes the wave around the hole. *Drop* mode places the particle where you press. |
+| **Particle in a Box** | A live Schrödinger-equation simulation. Press a pad to fire a particle toward the middle and watch the waves interfere. Setups: empty box, double slit, tunnel barrier, bowl. |
+| **Entangled Pairs** | Twelve hidden entangled pairs shimmer in matching colours. Measure one and it collapses to blue or amber, and its partner instantly collapses to the same result. |
 | **Rainbow Wave** | A flowing rainbow animation (swirl by default). Pick a style (diagonal, sideways, rings, swirl), set speed and size, and press any pad to send a ripple across the board. |
 | **Plasma** | Slow swirling colour clouds. Press a pad to shake up the pattern. |
 | **Kaleidoscope** | A mirrored, ever-changing pattern. Press a pad to change its shape. |
